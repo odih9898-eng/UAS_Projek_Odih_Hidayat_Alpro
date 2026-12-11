@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#2f5d8a">
+  <meta name="description" content="Media belajar mandiri Tripel Pythagoras untuk siswa SMP kelas VIII, dirancang dengan prinsip pengelolaan beban kognitif.">
+  <title>MathSpace Pythagoras</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <button class="back" id="btnBack" aria-label="Kembali" hidden>&larr;</button>
+    <h1 id="pageTitle">MathSpace</h1>
+  </header>
+
+  <main id="view" tabindex="-1"></main>
+
+  <nav class="tabbar" aria-label="Menu utama">
+    <button data-nav="home"><span class="ti">⌂</span>Beranda</button>
+    <button data-nav="materi"><span class="ti">▤</span>Materi</button>
+    <button data-nav="lab"><span class="ti">◪</span>Cek Tripel</button>
+    <button data-nav="latihan"><span class="ti">✎</span>Latihan</button>
+    <button data-nav="tes"><span class="ti">✓</span>Tes</button>
+  </nav>
+
+  <script src="js/pythagoras.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

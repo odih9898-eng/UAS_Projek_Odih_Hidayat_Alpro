@@ -1,0 +1,11 @@
+# Data tautan ke situs Netlify (dibuat otomatis oleh Netlify CLI)
+.netlify/
+
+# Kunci rahasia AI — JANGAN pernah di-commit.
+# API Key hanya disimpan di Environment Variables Netlify dan di .env lokal.
+.env
+.env.*
+!.env.example
+
+# Dependensi Node (hanya dipakai untuk pengembangan Netlify Functions, bukan oleh aplikasi).
+node_modules/

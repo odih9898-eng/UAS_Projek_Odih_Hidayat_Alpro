@@ -1,0 +1,30 @@
+# Konfigurasi Netlify.
+# Aplikasi tetap berupa file statis (HTML/CSS/JS ES5) tanpa proses build.
+# Hanya SATU serverless function yang berjalan di server: "petunjuk" (mediator AI).
+# API Key AI tidak pernah ada di frontend; function inilah yang memanggil layanan AI.
+
+[build]
+  publish = "."
+  # Tidak ada perintah build: cukup menyajikan file apa adanya.
+
+[functions]
+  directory = "netlify/functions"
+  # Netlify memakai Node modern (fetch sudah tersedia bawaan).
+  node_bundler = "esbuild"
+
+# Alamat ramah untuk frontend: POST /api/petunjuk -> function petunjuk.
+[[redirects]]
+  from = "/api/petunjuk"
+  to = "/.netlify/functions/petunjuk"
+  status = 200
+
+# Header disalin dari _headers agar PWA tetap dikenali dan sw.js selalu segar.
+[[headers]]
+  for = "/manifest.webmanifest"
+  [headers.values]
+    Content-Type = "application/manifest+json"
+
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"

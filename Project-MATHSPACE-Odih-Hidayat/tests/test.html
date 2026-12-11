@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Uji MathSpace</title>
+<style>body{font:15px system-ui;margin:16px} .ok{color:green} .bad{color:#c00;font-weight:bold}</style>
+</head>
+<body>
+<h1>Uji otomatis MathSpace</h1>
+<p>Buka file ini di browser. Semua baris harus berwarna hijau.</p>
+<pre id="out"></pre>
+<iframe id="app" src="../index.html" style="width:400px;height:700px"></iframe>
+<script src="../js/pythagoras.js"></script>
+<script src="../js/data.js"></script>
+<script>
+var out = document.getElementById("out"), pass = 0, fail = 0;
+function t(name, cond) {
+  var s = document.createElement("span");
+  s.className = cond ? "ok" : "bad";
+  s.textContent = (cond ? "LULUS  " : "GAGAL  ") + name + "\n";
+  out.appendChild(s);
+  cond ? pass++ : fail++;
+}
+
+/* --- Logika inti --- */
+t("3,4,5 tripel", Pyth.isTriple([3, 4, 5]));
+t("urutan acak 13,5,12 tetap tripel", Pyth.isTriple([13, 5, 12]));
+t("6,7,9 bukan tripel", !Pyth.isTriple([6, 7, 9]));
+t("desimal ditolak", !Pyth.isTriple([1.5, 2, 2.5]));
+var r = Pyth.analyze(["30", "50", "40"]);
+t("analyze: c = 50", r.ok && r.c === 50 && r.a === 30 && r.b === 40);
+t("analyze: kelipatan 10 dari 3,4,5", r.k === 10 && r.base.join() === "3,4,5");
+t("analyze: urutan diubah terdeteksi", r.reordered === true);
+t("analyze: 4,5,6 lancip", Pyth.analyze([4, 5, 6]).kind === "lancip");
+t("analyze: 2,3,4 tumpul", Pyth.analyze([2, 3, 4]).kind === "tumpul");
+t("analyze: 1,2,5 bukan segitiga", Pyth.analyze([1, 2, 5]).isTriangle === false);
+t("analyze: kotak kosong ditolak", !Pyth.analyze(["", "4", "5"]).ok);
+t("analyze: nol ditolak", !Pyth.analyze([0, 4, 5]).ok);
+t("analyze: desimal ditolak", !Pyth.analyze(["2.5", "4", "5"]).ok);
+t("squareExplain 24", Pyth.squareExplain(24) === "24 × 24 = 24 × 20 + 24 × 4 = 480 + 96 = 576");
+t("squareExplain 30", Pyth.squareExplain(30) === "30 × 30 = (3 × 3) × 100 = 9 × 100 = 900");
+t("fmt 1369 -> 1.369", Pyth.fmt(1369) === "1.369");
+t("missingSide c", Pyth.missingSide([8, 15], "c").value === 17);
+t("missingSide leg", Pyth.missingSide([25, 7], "leg").value === 24);
+Pyth.PRIMITIVES.forEach(function (p) { t("tripel dasar " + p, Pyth.isTriple(p)); });
+Pyth.NEAR_MISSES.forEach(function (p) { t("bukan tripel " + p, !Pyth.isTriple(p)); });
+
+/* --- Kunci jawaban soal cerita --- */
+STORIES.forEach(function (s, i) {
+  var m = Pyth.missingSide(s.known, s.role).value;
+  t("cerita " + (i + 1) + " jawaban " + s.answer, m === s.answer);
+  t("cerita " + (i + 1) + " jumlah pilihan sisi", s.parts.length === 3 && s.hypIndex >= 0 && s.hypIndex < 3);
+});
+
+/* --- Kunci jawaban pilihan ganda tes: cek pilihan yang berisi tiga bilangan --- */
+["pre", "post"].forEach(function (f) {
+  t(f + ": 10 soal", TESTS[f].items.length === 10);
+  TESTS[f].items.forEach(function (it, i) {
+    if (it.type !== "mc") return;
+    var nums = it.options.map(function (o) { var m = o.match(/^(\d+), (\d+), (\d+)$/); return m ? [+m[1], +m[2], +m[3]] : null; });
+    if (nums.every(Boolean)) {
+      var triples = nums.map(Pyth.isTriple);
+      var wantTriple = !/BUKAN/.test(it.q);
+      var matching = triples.filter(function (x) { return x === wantTriple; }).length;
+      t(f + " soal " + (i + 1) + " tepat satu kunci", matching === 1 && triples[it.answer] === wantTriple);
+    }
+  });
+});
+t("pre soal 7: 8,15 -> 17", Pyth.missingSide([8, 15], "c").value === TESTS.pre.items[6].answer);
+t("pre soal 8: 25,7 -> 24", Pyth.missingSide([25, 7], "leg").value === TESTS.pre.items[7].answer);
+t("pre soal 9: 13,5 -> 12", Pyth.missingSide([13, 5], "leg").value === TESTS.pre.items[8].answer);
+t("pre soal 10: 30,40 -> 50", Pyth.missingSide([30, 40], "c").value === TESTS.pre.items[9].answer);
+t("post soal 7: 9,40 -> 41", Pyth.missingSide([9, 40], "c").value === TESTS.post.items[6].answer);
+t("post soal 8: 29,20 -> 21", Pyth.missingSide([29, 20], "leg").value === TESTS.post.items[7].answer);
+t("post soal 9: 17,8 -> 15", Pyth.missingSide([17, 8], "leg").value === TESTS.post.items[8].answer);
+t("post soal 10: 60,80 -> 100", Pyth.missingSide([60, 80], "c").value === TESTS.post.items[9].answer);
+
+/* --- RMT: struktur & kunci jawaban soal literasi --- */
+function stage(pi, sid) { return RMT_PROBLEMS[pi].stages.filter(function (s) { return s.id === sid; })[0]; }
+t("RMT: 4 soal", RMT_PROBLEMS.length === 4);
+var totalMax = 0;
+RMT_PROBLEMS.forEach(function (p) {
+  var sum = 0;
+  p.stages.forEach(function (s) {
+    sum += s.points;
+    if (s.type === "choice") t(p.id + " " + s.id + ": pilihan valid", !!s.options && s.answer >= 0 && s.answer < s.options.length);
+    else if (s.type === "number") t(p.id + " " + s.id + ": jawaban angka", typeof s.answer === "number");
+    else if (s.type === "multinum") t(p.id + " " + s.id + ": ada fields", !!s.fields && s.fields.length > 0);
+    else t(p.id + " " + s.id + ": teks dinilai guru", s.grade === "teacher");
+    t(p.id + " " + s.id + ": ada model & hint", !!s.model && !!s.hint);
+  });
+  t(p.id + ": jumlah skor tahap = maxScore", sum === p.maxScore);
+  totalMax += p.maxScore;
+});
+t("RMT: total skor maksimum 24", totalMax === 24);
+t("L1 Set A tripel", Pyth.isTriple([9, 12, 15]));
+t("L1 Set B bukan tripel", !Pyth.isTriple([8, 14, 17]));
+t("L1 Set C bukan tripel", !Pyth.isTriple([10, 20, 25]));
+var L1t2 = stage(0, "t2");
+t("L1 t2: 9²+12²=225", L1t2.fields[0].answer === 9 * 9 + 12 * 12);
+t("L1 t2: 15²=225", L1t2.fields[1].answer === 15 * 15);
+t("L1 t2: Set C c²=625", L1t2.fields[5].answer === 25 * 25);
+t("L2 t5: tinggi tangga 12", stage(1, "t5").answer === Pyth.missingSide([13, 5], "leg").value);
+t("L3 t2: diagonal 20", stage(2, "t2").answer === Pyth.missingSide([16, 12], "c").value);
+t("L3 t3: biaya 3 juta", stage(2, "t3").answer === 20 * 150000);
+t("L4 t2: 6²+8²=100", stage(3, "t2").answer === 6 * 6 + 8 * 8);
+t("L4 t3: 10²=100", stage(3, "t3").answer === 10 * 10);
+t("L4 (6,8,10) tripel", Pyth.isTriple([6, 8, 10]));
+var rightCount = AMATI_ROWS.filter(function (r) { return r.a * r.a + r.b * r.b === r.c * r.c; }).length;
+t("Amati: ada segitiga siku-siku", rightCount >= 1);
+t("Amati: ada yang bukan siku-siku", rightCount < AMATI_ROWS.length);
+t("Pola: 3 pertanyaan pemandu", POLA_QUESTIONS.length === 3);
+POLA_QUESTIONS.forEach(function (q, i) { t("Pola Q" + (i + 1) + " kunci valid", q.answer >= 0 && q.answer < q.options.length); });
+
+/* --- Uji asap: klik semua menu di aplikasi, catat error --- */
+var frame = document.getElementById("app");
+frame.addEventListener("load", function () {
+  var w = frame.contentWindow, d = frame.contentDocument, errors = [];
+  w.onerror = function (m) { errors.push(String(m)); };
+  w.confirm = function () { return true; };
+  function click(sel) { var el = d.querySelector(sel); if (!el) throw new Error("tidak ditemukan: " + sel); el.click(); }
+  try {
+    d.getElementById("pfNama").value = "Uji"; click("#pfSave");
+    t("beranda: profil tersimpan", /Halo, Uji/.test(d.body.textContent));
+    // Materi: buka semua bagian dan coba jawab
+    for (var n = 1; n <= 6; n++) {
+      click('[data-nav="materi"]'); click('[data-lesson="' + n + '"]');
+      t("materi " + n + " terbuka", !!d.getElementById("slide"));
+    }
+    // Materi 1 slide 3: jawab cek pemahaman
+    click('[data-nav="materi"]'); click('[data-lesson="1"]'); click("#next");
+    // slide 2 (ketuk sisi) belum selesai -> tombol lanjut nonaktif
+    t("materi 1: lanjut terkunci sebelum aktivitas", d.getElementById("next").disabled);
+    d.querySelector('.hit[data-side="c"]').dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
+    t("materi 1: ketuk sisi miring benar", /Tepat/.test(d.getElementById("tapFb").textContent));
+    // Lab
+    click('[data-nav="lab"]');
+    d.getElementById("n1").value = "13"; d.getElementById("n2").value = "5"; d.getElementById("n3").value = "12";
+    click("#check"); click("#rvAll");
+    t("lab: 13,5,12 dinyatakan tripel", /Ya, \(5, 12, 13\)/.test(d.getElementById("labOut").textContent));
+    d.getElementById("n1").value = "6"; d.getElementById("n2").value = "9"; d.getElementById("n3").value = "7";
+    click("#check"); click("#rvAll");
+    t("lab: 6,9,7 bukan tripel", /Bukan Tripel/.test(d.getElementById("labOut").textContent));
+    // Latihan semua level: jawab semua soal
+    for (var L = 1; L <= 4; L++) {
+      click('[data-nav="latihan"]'); click('[data-level="' + L + '"]');
+      for (var q = 0; q < 5; q++) {
+        if (d.querySelector("#s1 .opt")) { d.querySelector("#s1 .opt").click(); var o2 = d.querySelector("#s1 .opt:not(:disabled)"); if (o2) o2.click(); }
+        if (d.getElementById("ans")) { d.getElementById("ans").value = "1"; click("#ansOk"); }
+        else click(".opt");
+        click("#pnext");
+      }
+      t("latihan level " + L + " selesai", /Skor Level/.test(d.body.textContent));
+      click('[data-effort="5"]'); click("#effortDone");
+    }
+    // Tes pre
+    click('[data-nav="tes"]'); click('[data-test="pre"]');
+    for (var k = 0; k < 10; k++) {
+      if (d.getElementById("tans")) d.getElementById("tans").value = "17"; else click(".opt");
+      click("#tnext");
+    }
+    click('[data-effort="4"]'); click("#effortDone");
+    t("tes: hasil tampil", /Pretest/.test(d.body.textContent) && /Riwayat latihan/.test(d.body.textContent));
+    // RMT: buka hub -> terapkan -> soal L1, jawab tahap pertama
+    click('[data-nav="home"]'); click('[data-go="rmt"]');
+    t("rmt: hub terbuka", /Belajar lewat 3 tahap/.test(d.body.textContent));
+    click('[data-go="amati"]'); click("#amCheck");
+    t("rmt: amati bisa diperiksa", !!d.getElementById("amNext"));
+    click('[data-nav="home"]'); click('[data-go="rmt"]'); click('[data-go="terapkan"]');
+    t("rmt: daftar soal tampil", /Memilih Rangka Rak/.test(d.body.textContent));
+    click('[data-prob="L1"]');
+    t("rmt: soal L1 terbuka", !!d.getElementById("stg"));
+    d.querySelector("#stg .opt").click();
+    t("rmt: tahap pertama bisa dijawab", !!d.getElementById("stgNext") && !d.getElementById("stgNext").hidden);
+    t("back button tidak error", (click("#btnBack"), true));
+  } catch (e) { errors.push(e.message); }
+  t("tidak ada error di aplikasi" + (errors.length ? ": " + errors.join(" | ") : ""), errors.length === 0);
+  try { w.localStorage.removeItem("mathspace-pythagoras-v1"); } catch (e) {}
+  var s = document.createElement("h2");
+  s.id = "summary";
+  s.textContent = "Ringkasan: " + pass + " lulus, " + fail + " gagal";
+  document.body.insertBefore(s, out);
+});
+</script>
+</body>
+</html>

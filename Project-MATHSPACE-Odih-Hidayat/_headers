@@ -1,0 +1,8 @@
+# Pengaturan header untuk Netlify.
+# Manifest perlu jenis file yang benar agar Chrome mengenali aplikasi sebagai PWA.
+/manifest.webmanifest
+  Content-Type: application/manifest+json
+
+# Service worker selalu diperiksa ulang agar versi baru cepat sampai ke HP siswa.
+/sw.js
+  Cache-Control: no-cache
